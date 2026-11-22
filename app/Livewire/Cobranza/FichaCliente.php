@@ -556,20 +556,37 @@ class FichaCliente extends Component
                 ];
             }
         }
-        $pagado = 0;
-        foreach ($pagos as $pago) {
-            $pagado += $this->centavos($pago->monto);
+        // Las cifras sin distribuir se calculan por categoria de PAGO, no por fecha de cobro.
+        // Consultas de lectura: no se altera ninguna aplicacion ni periodo mensual.
+        $pagosInternet = $pagos->where('categoria', 'internet');
+        $idsInternet = $pagosInternet->pluck('id')->all();
+        $pagadoInternet = 0;
+        foreach ($pagosInternet as $pago) {
+            $pagadoInternet += $this->centavos($pago->monto);
         }
+        $aplicadoInternet = $this->centavos(DB::table('isp_aplicaciones_pago')
+            ->whereIn('pago_id', $idsInternet)->sum('monto'));
         $pagosDistribuidosHistoricos = $this->centavos(DB::table('isp_repartos_periodos')
-            ->where('cliente_id', $this->clienteId)->sum('monto'));
+            ->where('cliente_id', $this->clienteId)
+            ->whereIn('pago_id', $idsInternet)->sum('monto'));
         $anticiposSinAplicar = DB::table('isp_anticipos_internet')->where('cliente_id', $this->clienteId)
             ->selectRaw('COALESCE(SUM(monto - monto_aplicado), 0) as saldo')->value('saldo');
+
+        $pagosEquipo = $pagos->where('categoria', 'equipo');
+        $pagadoEquipo = 0;
+        foreach ($pagosEquipo as $pago) {
+            $pagadoEquipo += $this->centavos($pago->monto);
+        }
+        $aplicadoEquipo = $this->centavos(DB::table('isp_aplicaciones_pago')
+            ->whereIn('pago_id', $pagosEquipo->pluck('id')->all())->sum('monto'));
+
         $resumen = [
             'saldo' => $saldo / 100,
             'internet' => $internet / 100,
             'equipo' => $equipo / 100,
             'vencido' => $vencido / 100,
-            'credito' => max(0, $pagado - $totalAplicado - $pagosDistribuidosHistoricos - $this->centavos($anticiposSinAplicar)) / 100,
+            'credito' => max(0, $pagadoInternet - $aplicadoInternet - $pagosDistribuidosHistoricos - $this->centavos($anticiposSinAplicar)) / 100,
+            'equipo_sin_aplicacion' => max(0, $pagadoEquipo - $aplicadoEquipo) / 100,
         ];
         $repartos = DB::table('isp_repartos_periodos')->where('cliente_id', $this->clienteId)->get()->groupBy('pago_id');
         $conciliaciones = DB::table('isp_auditoria_conciliaciones_repartos')

@@ -38,10 +38,17 @@
             <div class="mt-2 text-xs text-zinc-400">Solo cargos comprobados. No genera corte.</div>
         </div>
         <div class="rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
-            <div class="text-xs text-zinc-400">Pago aún sin distribuir</div>
+            <div class="text-xs text-zinc-400">Internet aún sin distribuir</div>
             <div class="mt-2 text-2xl font-black text-emerald-400">S/ {{ number_format($resumen['credito'],2) }}</div>
-            <div class="mt-2 text-xs text-zinc-400">Ingresos pendientes de asignar a un mes, no necesariamente anticipos</div>
+            <div class="mt-2 text-xs text-zinc-400">Solo pagos de internet; no incluye equipos ni routers</div>
         </div>
+        @if (($resumen['equipo_sin_aplicacion'] ?? 0) > 0)
+            <div class="rounded-2xl border border-amber-700/40 bg-zinc-900 p-5">
+                <div class="text-xs text-zinc-400">Cobros de equipo sin aplicación a cargo</div>
+                <div class="mt-2 text-2xl font-black text-amber-300">S/ {{ number_format($resumen['equipo_sin_aplicacion'], 2) }}</div>
+                <div class="mt-2 text-xs text-zinc-400">No son crédito de internet ni deuda nueva. Revisar vínculo contable si corresponde.</div>
+            </div>
+        @endif
     </div>
 
 
